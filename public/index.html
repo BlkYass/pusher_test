@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Terminal Chat</title>
+  <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
+  <style>
+    body {
+      background: black;
+      color: #00ff00;
+      font-family: monospace;
+      padding: 20px;
+    }
+    input, button {
+      background: black;
+      color: #00ff00;
+      border: 1px solid #00ff00;
+      font-family: monospace;
+      padding: 5px;
+    }
+    #chat {
+      border: 1px solid #00ff00;
+      height: 300px;
+      overflow-y: auto;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Terminal Chat</h2>
+
+<div id="menu">
+  <button onclick="createRoom()">Create Room</button>
+  <br><br>
+  <input id="roomInput" placeholder="Enter room code">
+  <button onclick="joinRoom()">Join Room</button>
+</div>
+
+<div id="roomSection" style="display:none;">
+  <p>Room Code: <span id="roomCodeDisplay"></span></p>
+  <div id="chat"></div>
+  <input id="messageInput" placeholder="Type message">
+  <button onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+let roomCode = "";
+let username = "User-" + Math.floor(Math.random() * 1000);
+
+const pusher = new Pusher("3938368a66b5f87dd9cf", {
+  cluster: "eu"
+});
+
+function createRoom() {
+  fetch("/create-room", { method: "POST" })
+    .then(res => res.json())
+    .then(data => {
+      roomCode = data.roomCode;
+      startChat();
+    });
+}
+
+function joinRoom() {
+  roomCode = document.getElementById("roomInput").value;
+  if (roomCode) startChat();
+}
+
+function startChat() {
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("roomSection").style.display = "block";
+  document.getElementById("roomCodeDisplay").innerText = roomCode;
+
+  const channel = pusher.subscribe("room-" + roomCode);
+
+  channel.bind("new-message", function(data) {
+    const chat = document.getElementById("chat");
+    chat.innerHTML += `<div>> ${data.user}: ${data.message}</div>`;
+    chat.scrollTop = chat.scrollHeight;
+  });
+}
+
+function sendMessage() {
+  const message = document.getElementById("messageInput").value;
+
+  fetch("/send-message", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ roomCode, message, user: username })
+  });
+
+  document.getElementById("messageInput").value = "";
+}
+</script>
+
+</body>
+</html>

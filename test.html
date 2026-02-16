@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
+</head>
+<body>
+
+<h2>Waiting for message...</h2>
+
+<script>
+  var pusher = new Pusher("3938368a66b5f87dd9cf", {
+    cluster: "eu"
+  });
+
+  var channel = pusher.subscribe("test-channel");
+
+  channel.bind("test-event", function(data) {
+    alert("Message received: " + JSON.stringify(data));
+  });
+</script>
+
+</body>
+</html>
